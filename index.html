@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JKbox Studio — Falso Ao Vivo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface-1: #0e1420;
+      --surface-2: #121926;
+      --surface-3: #1e293b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #2563eb;
+      --red: #dc2626;
+      --amber: #d97706;
+      --emerald: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-display { font-family: 'Outfit', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .svg-ic { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+    /* Top Bar (3-zone studio contract) */
+    .studio-header {
+      height: 56px; padding: 0 24px; background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 32px;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .brand {
+      font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 700;
+      letter-spacing: -0.02em; white-space: nowrap; color: var(--text); text-decoration: none;
+      flex-shrink: 0;
+    }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
+    .nav-link {
+      color: #cbd5e1; font-size: 13px; font-weight: 500; text-decoration: none;
+      border-bottom: 1px solid transparent; padding: 4px 0; white-space: nowrap; flex-shrink: 0;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .nav-link:hover { color: #ffffff; border-bottom-color: #94a3b8; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-3); color: var(--text); font-family: inherit;
+      font-size: 12px; font-weight: 600; padding: 8px 14px; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .btn:hover:not(:disabled) { background: #273549; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #3b82f6; }
+    .btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #ef4444; }
+    .btn-emerald { background: rgba(22, 163, 74, 0.2); border-color: rgba(22, 163, 74, 0.5); color: #86efac; }
+    .btn-dark { background: var(--bg); border-color: var(--border-strong); color: #cbd5e1; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 6px; }
+    .btn-icon {
+      padding: 6px; border-radius: 6px; background: transparent;
+      border: 1px solid transparent; color: #94a3b8; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-icon:hover { color: #ffffff; background: var(--surface-3); }
+    .btn-icon.danger:hover { color: #f87171; background: rgba(220, 38, 38, 0.14); }
+
+    .notice-bar {
+      padding: 9px 24px; background: rgba(23, 37, 84, 0.65);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.35);
+      font-size: 12px; color: #bfdbfe;
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .notice-bar.error {
+      background: rgba(127, 29, 29, 0.45);
+      border-bottom-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .main-wrap {
+      max-width: 1240px; margin: 0 auto; padding: 20px 24px 32px;
+    }
+    .page-intro {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 16px; margin-bottom: 20px;
+    }
+    .page-intro h1 {
+      margin: 0; font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 700;
+      letter-spacing: -0.02em; text-wrap: balance;
+    }
+    .page-intro p {
+      margin: 4px 0 0; font-size: 13px; color: var(--muted);
+    }
+
+    .grid-studio {
+      display: grid; grid-template-columns: 420px 1fr; gap: 18px; align-items: start;
+    }
+    @media (max-width: 980px) {
+      .grid-studio { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .studio-header { padding: 0 16px; gap: 12px; }
+      .main-wrap { padding: 16px; }
+    }
+
+    .panel {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+    }
+    .panel-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .panel-head h2 {
+      margin: 0; font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 600;
+    }
+    .panel-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+    .field-label {
+      display: block; font-size: 12px; font-weight: 500; color: #cbd5e1; margin-bottom: 5px;
+    }
+    .input, .select {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-family: inherit; font-size: 12px; padding: 8px 10px; width: 100%;
+    }
+    .input:focus, .select:focus { outline: none; border-color: var(--blue); }
+
+    .console-card {
+      background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .console-card.mic-live {
+      background: rgba(69, 10, 10, 0.28); border-color: rgba(239, 68, 68, 0.5);
+    }
+    .console-card.rec-live {
+      border-color: rgba(220, 38, 38, 0.75);
+    }
+
+    .mic-btn {
+      width: 100%; padding: 12px 14px; border-radius: 8px; border: none;
+      background: var(--surface-3); color: #fff; font-weight: 600; font-size: 13px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: inherit; transition: background 0.15s;
+    }
+    .mic-btn:hover { background: #273549; }
+    .mic-btn.active { background: var(--red); }
+    .mic-btn.active:hover { background: #ef4444; }
+
+    .vu-track {
+      height: 8px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 999px; overflow: hidden;
+    }
+    .vu-fill {
+      height: 100%; width: 0%; transition: width 0.07s; background: var(--emerald);
+    }
+
+    .rec-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+
+    .take-card {
+      background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .take-card.sent {
+      border-color: rgba(22, 163, 74, 0.45);
+    }
+    .take-grid {
+      display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: end;
+    }
+    @media (max-width: 600px) {
+      .take-grid { grid-template-columns: 1fr; }
+    }
+    .take-actions {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .meta-line {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .empty-box {
+      text-align: center; padding: 40px 20px; border: 1px dashed var(--border-strong);
+      border-radius: 10px; color: var(--muted); font-size: 13px;
+    }
+    .status-line {
+      font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px;
+    }
+    .status-ok { color: #86efac; }
+    .status-warn { color: #fcd34d; }
+    .status-err { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <header class="studio-header">
+    <a href="#" class="brand">JKbox Studio</a>
+    <nav class="nav-links" aria-label="Navegação Falso Ao Vivo">
+      <a href="#autenticacao" class="nav-link">Autenticação</a>
+      <a href="#gravacao" class="nav-link">Microfone</a>
+      <a href="#gravacoes" class="nav-link">Áudios Gravados</a>
+    </nav>
+    <button type="button" id="testConnBtn" class="btn btn-dark" onclick="validateConnection(true)">
+      Testar Conexão
+    </button>
+  </header>
+
+  <div id="noticeBar" class="notice-bar" role="status" aria-live="polite">
+    <span id="noticeText"></span>
+    <button type="button" class="btn btn-sm btn-dark" onclick="hideNotice()">Fechar</button>
+  </div>
+
+  <main class="main-wrap">
+    <div class="page-intro">
+      <div>
+        <h1>Falso Ao Vivo · Gravação Externa</h1>
+        <p id="stationSubtitle">Grave locuções fora do iframe do Apps Script e transmita com código validador direto para o roteiro da emissora.</p>
+      </div>
+      <div class="meta-line">
+        <span id="clockLabel" class="font-mono">00:00:00</span>
+        <span aria-hidden="true">·</span>
+        <span id="connSummaryText" class="status-warn">Verificando vínculo</span>
+      </div>
+    </div>
+
+    <div class="grid-studio">
+      <!-- Left Column: Auth + Microphone & Recorder -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <section id="autenticacao" class="panel" aria-label="Autenticação da Emissora">
+          <div class="panel-head">
+            <h2>Vínculo com a Emissora</h2>
+            <span id="authStateLabel" class="font-mono" style="font-size:11px; color:var(--muted);">Aguardando</span>
+          </div>
+          <div class="panel-body">
+            <div>
+              <label for="authCodeInput" class="field-label">Código Validador (parâmetro da URL)</label>
+              <input id="authCodeInput" type="text" class="input font-mono" placeholder="Ex: JKB-1234ABCD" oninput="onConnectionFieldChange()" />
+            </div>
+
+            <div>
+              <label for="apiUrlInput" class="field-label">URL do Web App Apps Script (destino do envio)</label>
+              <input id="apiUrlInput" type="url" class="input font-mono" placeholder="https://script.google.com/macros/s/.../exec" oninput="onConnectionFieldChange()" />
+              <p id="apiHintText" style="margin:6px 0 0; font-size:11px; color:var(--muted); line-height:1.4;"></p>
+            </div>
+          </div>
+        </section>
+
+        <section id="gravacao" class="panel" aria-label="Console de Microfone e Gravação">
+          <div class="panel-head">
+            <h2>Microfone &amp; Gravação</h2>
+            <span id="recTimer" class="font-mono" style="font-size:13px; font-weight:700; color:var(--muted);">00:00</span>
+          </div>
+          <div class="panel-body">
+            <div id="micCard" class="console-card">
+              <button type="button" id="micBtn" class="mic-btn" onclick="toggleMic()">
+                <svg class="svg-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                <span>Abrir Microfone</span>
+              </button>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:4px;">
+                  <span id="micMeterLabel">Nível Mic (0%)</span>
+                  <span id="micStatusText" class="font-mono">Pronto</span>
+                </div>
+                <div class="vu-track"><div id="micVuFill" class="vu-fill"></div></div>
+
+                <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">
+                  <label for="micGainSlider" style="font-size:11px; color:var(--muted); white-space:nowrap;">Ganho Mic</label>
+                  <input id="micGainSlider" type="range" min="0" max="2" step="0.1" value="1" style="flex:1; accent-color:#ef4444; cursor:pointer;" oninput="setMicGain(Number(this.value))" />
+                  <span id="micGainLabel" class="font-mono" style="font-size:11px; width:38px; text-align:right;">100%</span>
+                </div>
+
+                <div id="micDeviceWrap" style="display:none; margin-top:8px;">
+                  <label for="micDeviceSelect" class="field-label" style="margin-bottom:4px;">Entrada de Áudio</label>
+                  <select id="micDeviceSelect" class="select" onchange="onMicDeviceChange(this.value)"></select>
+                </div>
+
+                <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:11px; color:#cbd5e1; cursor:pointer;">
+                  <input id="monitorCheckbox" type="checkbox" onchange="toggleMonitorOutput(this.checked)" />
+                  <span>Retorno no fone de ouvido (desative se estiver em caixa de som)</span>
+                </label>
+
+                <p id="micErrorText" style="display:none; font-size:11px; color:#fcd34d; margin:8px 0 0; line-height:1.4;"></p>
+              </div>
+
+              <div class="rec-row">
+                <span id="recStateHint" style="font-size:12px; color:var(--muted);">Clique para gravar uma nova entrada</span>
+                <button type="button" id="recordBtn" class="btn btn-primary" onclick="toggleRecording()">
+                  <svg class="svg-ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>
+                  <span>Gravar Áudio</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Recorded Takes List -->
+      <section id="gravacoes" class="panel" aria-label="Áudios Gravados para Transmissão">
+        <div class="panel-head">
+          <div>
+            <h2>Áudios Gravados (<span id="takesCount">0</span>)</h2>
+          </div>
+          <button type="button" id="sendAllBtn" class="btn btn-primary btn-sm" onclick="sendAllPending()" disabled>
+            Transmitir Pendentes
+          </button>
+        </div>
+
+        <div id="takesList" class="panel-body"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    var DB_NAME = 'jkbox_falso_ao_vivo_recorder_db';
+    var DB_STORE = 'takes';
+    var LOCAL_STUDIO_CFG_KEY = 'jkbox_falso_ao_vivo_cfg_v1';
+    var LOCAL_STUDIO_INBOX_KEY = 'jkbox_falso_ao_vivo_inbox_v1';
+    var LOCAL_STUDIO_BLOB_DB = 'jkbox_studio_db';
+
+    var state = {
+      authCode: '',
+      apiUrl: '',
+      stationName: 'JKbox Studio',
+      micActive: false,
+      micGainVal: 1.0,
+      selectedMicDeviceId: '',
+      monitorOut: false,
+      isRecording: false,
+      recSeconds: 0,
+      playingTakeId: null,
+      takes: []
+    };
+
+    var audioCtx = null;
+    var micStream = null;
+    var micSource = null;
+    var micGainNode = null;
+    var micAnalyser = null;
+    var micMeterRaf = null;
+    var mediaRecorder = null;
+    var recChunks = [];
+    var recTimer = null;
+    var recStartMs = 0;
+    var previewPlayer = new Audio();
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtDur(sec) {
+      var s = Math.max(0, Math.round(sec || 0));
+      var m = Math.floor(s / 60);
+      var r = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    }
+
+    function defaultScheduleTime() {
+      var d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function sanitizeHttpUrl(raw) {
+      var txt = String(raw || '').trim();
+      if (!txt) return '';
+      try {
+        var u = new URL(txt);
+        if (u.protocol === 'https:' || u.protocol === 'http:') return u.toString();
+      } catch (e) {}
+      return '';
+    }
+
+    function showNotice(msg, isError) {
+      var bar = document.getElementById('noticeBar');
+      document.getElementById('noticeText').textContent = msg;
+      bar.className = 'notice-bar' + (isError ? ' error' : '');
+      bar.style.display = 'flex';
+      clearTimeout(window._noticeTimer);
+      window._noticeTimer = setTimeout(hideNotice, 5000);
+    }
+
+    function hideNotice() {
+      document.getElementById('noticeBar').style.display = 'none';
+    }
+
+    /* IndexedDB persistence for recorded takes */
+    function openRecorderDb() {
+      return new Promise(function(resolve, reject) {
+        if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB indisponível'));
+        var req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function() {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) {
+            db.createObjectStore(DB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = function() { resolve(req.result); };
+        req.onerror = function() { reject(req.error); };
+      });
+    }
+
+    function saveTakeToDb(take) {
+      return openRecorderDb().then(function(db) {
+        return new Promise(function(resolve) {
+          var tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put({
+            id: take.id,
+            title: take.title,
+            scheduledTime: take.scheduledTime,
+            durationSec: take.durationSec,
+            mimeType: take.mimeType,
+            createdAt: take.createdAt,
+            sent: Boolean(take.sent),
+            driveFileId: take.driveFileId || '',
+            blob: take.blob
+          });
+          tx.oncomplete = function() { resolve(); };
+          tx.onerror = function() { resolve(); };
+        });
+      }).catch(function() {});
+    }
+
+    function deleteTakeFromDb(id) {
+      return openRecorderDb().then(function(db) {
+        return new Promise(function(resolve) {
+          var tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).delete(id);
+          tx.oncomplete = function() { resolve(); };
+          tx.onerror = function() { resolve(); };
+        });
+      }).catch(function() {});
+    }
+
+    function loadAllTakesFromDb() {
+      return openRecorderDb().then(function(db) {
+        return new Promise(function(resolve) {
+          var tx = db.transaction(DB_STORE, 'readonly');
+          var req = tx.objectStore(DB_STORE).getAll();
+          req.onsuccess = function() {
+            var rows = Array.isArray(req.result) ? req.result : [];
+            rows.sort(function(a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+            resolve(rows.map(function(r) {
+              return Object.assign({}, r, {
+                audioUrl: r.blob ? URL.createObjectURL(r.blob) : '',
+                sending: false,
+                errorMsg: ''
+              });
+            }));
+          };
+          req.onerror = function() { resolve([]); };
+        });
+      }).catch(function() { return []; });
+    }
+
+    function readUrlParams() {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get('code') || params.get('token') || params.get('validador') || '';
+      var api = params.get('api') || '';
+      var station = params.get('station') || '';
+
+      if (code) state.authCode = code.trim();
+      if (api) state.apiUrl = sanitizeHttpUrl(api);
+      if (station) state.stationName = station.trim();
+
+      document.getElementById('authCodeInput').value = state.authCode;
+      document.getElementById('apiUrlInput').value = state.apiUrl;
+      if (state.stationName) {
+        document.getElementById('stationSubtitle').textContent =
+          'Emissora: ' + state.stationName + ' · Grave sua participação e envie com o código validador.';
+      }
+      refreshConnectionHint();
+    }
+
+    function hasLocalStudioBridge() {
+      try {
+        return Boolean(localStorage.getItem(LOCAL_STUDIO_CFG_KEY));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function refreshConnectionHint() {
+      var apiHint = document.getElementById('apiHintText');
+      var summary = document.getElementById('connSummaryText');
+      if (state.apiUrl) {
+        apiHint.textContent = 'Destino remoto configurado: os áudios serão enviados via POST autenticado para o Web App do Apps Script.';
+      } else if (hasLocalStudioBridge()) {
+        apiHint.textContent = 'Sem URL do Apps Script: enviará direto para o estúdio local aberto neste navegador (validando o mesmo código).';
+      } else {
+        apiHint.textContent = 'Informe a URL do Web App (/exec) do seu Google Apps Script para transmitir via internet.';
+      }
+
+      if (!state.authCode) {
+        summary.textContent = 'Código validador não informado';
+        summary.className = 'status-err';
+        document.getElementById('authStateLabel').textContent = 'Sem código';
+        document.getElementById('authStateLabel').style.color = '#fca5a5';
+      } else if (state.apiUrl) {
+        summary.textContent = 'Apps Script + Código prontos';
+        summary.className = 'status-ok';
+        document.getElementById('authStateLabel').textContent = 'Pronto';
+        document.getElementById('authStateLabel').style.color = '#86efac';
+      } else if (hasLocalStudioBridge()) {
+        summary.textContent = 'Vínculo local + Código prontos';
+        summary.className = 'status-ok';
+        document.getElementById('authStateLabel').textContent = 'Local';
+        document.getElementById('authStateLabel').style.color = '#86efac';
+      } else {
+        summary.textContent = 'Aguardando URL do Apps Script';
+        summary.className = 'status-warn';
+        document.getElementById('authStateLabel').textContent = 'Falta API';
+        document.getElementById('authStateLabel').style.color = '#fcd34d';
+      }
+    }
+
+    function onConnectionFieldChange() {
+      state.authCode = document.getElementById('authCodeInput').value.trim();
+      state.apiUrl = sanitizeHttpUrl(document.getElementById('apiUrlInput').value);
+      refreshConnectionHint();
+    }
+
+    function validateLocalAuthCode(code) {
+      try {
+        var raw = localStorage.getItem(LOCAL_STUDIO_CFG_KEY);
+        if (!raw) return false;
+        var parsed = JSON.parse(raw);
+        return Boolean(parsed && parsed.authCode && String(parsed.authCode).trim() === String(code || '').trim());
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function validateConnection(showToast) {
+      onConnectionFieldChange();
+      if (!state.authCode) {
+        if (showToast) showNotice('Informe o código validador recebido no link da emissora.', true);
+        return Promise.resolve(false);
+      }
+
+      if (state.apiUrl) {
+        var url = new URL(state.apiUrl);
+        url.searchParams.set('action', 'validarFalsoAoVivo');
+        url.searchParams.set('code', state.authCode);
+        return fetch(url.toString(), { method: 'GET' })
+          .then(function(r) { return r.json(); })
+          .then(function(res) {
+            if (res && res.ok) {
+              if (res.station) {
+                state.stationName = res.station;
+                document.getElementById('stationSubtitle').textContent =
+                  'Emissora: ' + res.station + ' · Conexão validada e pronta para envio.';
+              }
+              document.getElementById('authStateLabel').textContent = 'Validado';
+              document.getElementById('authStateLabel').style.color = '#86efac';
+              document.getElementById('connSummaryText').textContent = 'Conectado e autenticado';
+              document.getElementById('connSummaryText').className = 'status-ok';
+              if (showToast) showNotice('Código validador aceito pelo Apps Script.');
+              return true;
+            }
+            document.getElementById('authStateLabel').textContent = 'Inválido';
+            document.getElementById('authStateLabel').style.color = '#fca5a5';
+            document.getElementById('connSummaryText').textContent = 'Código recusado';
+            document.getElementById('connSummaryText').className = 'status-err';
+            if (showToast) showNotice('Código validador inválido para este Web App.', true);
+            return false;
+          })
+          .catch(function() {
+            if (showToast) showNotice('Não foi possível contatar o Web App Apps Script.', true);
+            return false;
+          });
+      }
+
+      if (hasLocalStudioBridge()) {
+        var ok = validateLocalAuthCode(state.authCode);
+        document.getElementById('authStateLabel').textContent = ok ? 'Validado' : 'Inválido';
+        document.getElementById('authStateLabel').style.color = ok ? '#86efac' : '#fca5a5';
+        if (showToast) {
+          showNotice(ok ? 'Código validado no estúdio local!' : 'Código validador não confere com o estúdio local.', !ok);
+        }
+        return Promise.resolve(ok);
+      }
+
+      if (showToast) showNotice('Preencha a URL do Web App Apps Script para validar online.', true);
+      return Promise.resolve(false);
+    }
+
+    /* Web Audio Microphone Capture & Real RMS Meter */
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') {
+        return audioCtx.resume().catch(function() {});
+      }
+      return Promise.resolve();
+    }
+
+    function stopMicNodes() {
+      if (micMeterRaf !== null) { cancelAnimationFrame(micMeterRaf); micMeterRaf = null; }
+      if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; }
+      try {
+        if (micSource) micSource.disconnect();
+        if (micGainNode) micGainNode.disconnect();
+        if (micAnalyser) micAnalyser.disconnect();
+      } catch (e) {}
+      micSource = null; micGainNode = null; micAnalyser = null;
+    }
+
+    function startMicMeter() {
+      if (micMeterRaf !== null) cancelAnimationFrame(micMeterRaf);
+      if (!micAnalyser) return;
+      var buf = new Uint8Array(micAnalyser.frequencyBinCount);
+      var tick = function() {
+        if (!state.micActive || !micAnalyser) {
+          document.getElementById('micVuFill').style.width = '0%';
+          document.getElementById('micMeterLabel').textContent = 'Nível Mic (0%)';
+          return;
+        }
+        micAnalyser.getByteTimeDomainData(buf);
+        var sum = 0;
+        for (var i = 0; i < buf.length; i++) {
+          var v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        var rms = Math.sqrt(sum / buf.length);
+        var pct = rms < 0.012 ? 0 : Math.min(100, Math.round((rms - 0.012) * 380));
+        var fill = document.getElementById('micVuFill');
+        fill.style.width = pct + '%';
+        fill.style.background = pct > 80 ? '#ef4444' : (pct > 45 ? '#fbbf24' : '#16a34a');
+        document.getElementById('micMeterLabel').textContent = 'Nível Mic (' + pct + '%)';
+        micMeterRaf = requestAnimationFrame(tick);
+      };
+      micMeterRaf = requestAnimationFrame(tick);
+    }
+
+    function refreshMicDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      navigator.mediaDevices.enumerateDevices().then(function(devs) {
+        var inputs = devs.filter(function(d) { return d.kind === 'audioinput'; });
+        var wrap = document.getElementById('micDeviceWrap');
+        var sel = document.getElementById('micDeviceSelect');
+        if (inputs.length > 1) {
+          wrap.style.display = 'block';
+          sel.innerHTML = '<option value="">Microfone padrão do sistema</option>' +
+            inputs.map(function(d, idx) {
+              return '<option value="' + esc(d.deviceId) + '">' + esc(d.label || ('Microfone ' + (idx + 1))) + '</option>';
+            }).join('');
+          sel.value = state.selectedMicDeviceId || '';
+        } else {
+          wrap.style.display = 'none';
+        }
+      }).catch(function() {});
+    }
+
+    function onMicDeviceChange(devId) {
+      state.selectedMicDeviceId = devId;
+      if (state.micActive && !state.isRecording) {
+        openMicPromise(devId);
+      }
+    }
+
+    function setMicGain(val) {
+      state.micGainVal = val;
+      document.getElementById('micGainLabel').textContent = Math.round(val * 100) + '%';
+      if (micGainNode && audioCtx) {
+        micGainNode.gain.setTargetAtTime(Math.max(0, Math.min(2, val)), audioCtx.currentTime, 0.05);
+      }
+    }
+
+    function toggleMonitorOutput(enabled) {
+      state.monitorOut = Boolean(enabled);
+      if (micAnalyser && audioCtx) {
+        try { micAnalyser.disconnect(); } catch (e) {}
+        if (state.monitorOut) {
+          micAnalyser.connect(audioCtx.destination);
+        }
+      }
+    }
+
+    function requestMicStream(constraints) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return Promise.reject(new Error('Navegador sem suporte a captura de microfone.'));
+      }
+      return navigator.mediaDevices.getUserMedia({ audio: constraints }).catch(function(err) {
+        if (err && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError') && constraints !== true) {
+          return navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+        throw err;
+      });
+    }
+
+    function openMicPromise(overrideDevId) {
+      var btn = document.getElementById('micBtn');
+      var card = document.getElementById('micCard');
+      var errEl = document.getElementById('micErrorText');
+      stopMicNodes();
+      errEl.style.display = 'none';
+
+      var constraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: false };
+      var devId = overrideDevId || state.selectedMicDeviceId;
+      if (devId) constraints.deviceId = { exact: devId };
+
+      return requestMicStream(constraints).then(function(stream) {
+        return ensureAudioCtx().then(function() {
+          micStream = stream;
+          micSource = audioCtx.createMediaStreamSource(stream);
+          micGainNode = audioCtx.createGain();
+          micGainNode.gain.value = state.micGainVal;
+          micAnalyser = audioCtx.createAnalyser();
+          micAnalyser.fftSize = 256;
+          micAnalyser.smoothingTimeConstant = 0.5;
+
+          micSource.connect(micGainNode);
+          micGainNode.connect(micAnalyser);
+          if (state.monitorOut) {
+            micAnalyser.connect(audioCtx.destination);
+          }
+
+          state.micActive = true;
+          card.classList.add('mic-live');
+          btn.classList.add('active');
+          btn.innerHTML = '<svg class="svg-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg><span>Fechar Microfone (Mic Aberto)</span>';
+          document.getElementById('micStatusText').textContent = 'Captação Ativa';
+          startMicMeter();
+          refreshMicDevices();
+          return true;
+        });
+      }).catch(function(err) {
+        state.micActive = false;
+        stopMicNodes();
+        card.classList.remove('mic-live');
+        btn.classList.remove('active');
+        btn.innerHTML = '<svg class="svg-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><span>Abrir Microfone</span>';
+        document.getElementById('micStatusText').textContent = 'Pronto';
+        errEl.textContent = 'Microfone não aberto: ' + (err && err.message ? err.message : 'verifique a permissão do navegador.');
+        errEl.style.display = 'block';
+        showNotice(errEl.textContent, true);
+        return false;
+      });
+    }
+
+    function toggleMic() {
+      if (state.isRecording) {
+        stopRecording();
+      }
+      if (state.micActive) {
+        state.micActive = false;
+        stopMicNodes();
+        document.getElementById('micCard').classList.remove('mic-live');
+        var btn = document.getElementById('micBtn');
+        btn.classList.remove('active');
+        btn.innerHTML = '<svg class="svg-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><span>Abrir Microfone</span>';
+        document.getElementById('micStatusText').textContent = 'Pronto';
+        document.getElementById('micVuFill').style.width = '0%';
+        document.getElementById('micMeterLabel').textContent = 'Nível Mic (0%)';
+        return;
+      }
+      openMicPromise();
+    }
+
+    /* Recording Engine */
+    function pickSupportedAudioMime() {
+      if (typeof MediaRecorder === 'undefined') return '';
+      var candidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/ogg;codecs=opus',
+        'audio/mp4'
+      ];
+      for (var i = 0; i < candidates.length; i++) {
+        if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+      }
+      return '';
+    }
+
+    function toggleRecording() {
+      if (state.isRecording) {
+        stopRecording();
+        return;
+      }
+      if (!state.micActive || !micStream) {
+        openMicPromise().then(function(ok) {
+          if (ok) startRecordingWithStream();
+        });
+      } else {
+        startRecordingWithStream();
+      }
+    }
+
+    function startRecordingWithStream() {
+      if (!micStream) return;
+      if (typeof MediaRecorder === 'undefined') {
+        showNotice('MediaRecorder não suportado neste navegador.', true);
+        return;
+      }
+
+      var mime = pickSupportedAudioMime();
+      recChunks = [];
+      try {
+        mediaRecorder = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream);
+      } catch (e) {
+        mediaRecorder = new MediaRecorder(micStream);
+      }
+
+      mediaRecorder.ondataavailable = function(ev) {
+        if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+      };
+
+      mediaRecorder.onstop = function() {
+        clearInterval(recTimer);
+        var elapsedSec = Math.max(1, Math.round((Date.now() - recStartMs) / 1000));
+        var finalMime = (mediaRecorder && mediaRecorder.mimeType) || mime || 'audio/webm';
+        var blob = new Blob(recChunks, { type: finalMime });
+        if (blob.size > 0) {
+          var takeNum = state.takes.length + 1;
+          var hhmm = defaultScheduleTime();
+          var take = {
+            id: 'falso-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            title: 'Locução ' + String(takeNum).padStart(2, '0') + ' · ' + hhmm,
+            scheduledTime: hhmm,
+            durationSec: elapsedSec,
+            mimeType: finalMime.split(';')[0],
+            createdAt: new Date().toISOString(),
+            blob: blob,
+            audioUrl: URL.createObjectURL(blob),
+            sent: false,
+            sending: false,
+            errorMsg: ''
+          };
+          state.takes.unshift(take);
+          saveTakeToDb(take);
+          renderTakes();
+          showNotice('Áudio gravado! Nomeie, escolha o horário e clique em Transmitir.');
+        }
+      };
+
+      recStartMs = Date.now();
+      state.isRecording = true;
+      state.recSeconds = 0;
+      document.getElementById('micCard').classList.add('rec-live');
+      document.getElementById('recTimer').textContent = '00:00';
+      document.getElementById('recTimer').style.color = '#f87171';
+      document.getElementById('recStateHint').textContent = 'Gravando locução...';
+      var rBtn = document.getElementById('recordBtn');
+      rBtn.className = 'btn btn-danger';
+      rBtn.innerHTML = '<svg class="svg-ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Parar Gravação</span>';
+
+      mediaRecorder.start(250);
+      recTimer = setInterval(function() {
+        state.recSeconds = Math.floor((Date.now() - recStartMs) / 1000);
+        document.getElementById('recTimer').textContent = fmtDur(state.recSeconds);
+      }, 250);
+    }
+
+    function stopRecording() {
+      state.isRecording = false;
+      clearInterval(recTimer);
+      document.getElementById('micCard').classList.remove('rec-live');
+      document.getElementById('recTimer').style.color = 'var(--muted)';
+      document.getElementById('recStateHint').textContent = 'Clique para gravar uma nova entrada';
+      var rBtn = document.getElementById('recordBtn');
+      rBtn.className = 'btn btn-primary';
+      rBtn.innerHTML = '<svg class="svg-ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg><span>Gravar Áudio</span>';
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    /* Playback preview & management */
+    previewPlayer.onended = function() {
+      state.playingTakeId = null;
+      renderTakes();
+    };
+
+    function togglePlayTake(id) {
+      var take = state.takes.find(function(t) { return t.id === id; });
+      if (!take || !take.audioUrl) return;
+      if (state.playingTakeId === id) {
+        previewPlayer.pause();
+        state.playingTakeId = null;
+        renderTakes();
+        return;
+      }
+      previewPlayer.src = take.audioUrl;
+      previewPlayer.play().catch(function() {});
+      state.playingTakeId = id;
+      renderTakes();
+    }
+
+    function deleteTake(id) {
+      if (state.playingTakeId === id) {
+        previewPlayer.pause();
+        state.playingTakeId = null;
+      }
+      var idx = state.takes.findIndex(function(t) { return t.id === id; });
+      if (idx >= 0) {
+        if (state.takes[idx].audioUrl) {
+          try { URL.revokeObjectURL(state.takes[idx].audioUrl); } catch (e) {}
+        }
+        state.takes.splice(idx, 1);
+      }
+      deleteTakeFromDb(id);
+      renderTakes();
+    }
+
+    function updateTakeField(id, field, val) {
+      var take = state.takes.find(function(t) { return t.id === id; });
+      if (!take) return;
+      take[field] = val;
+      saveTakeToDb(take);
+    }
+
+    function blobToBase64(blob) {
+      return new Promise(function(resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function() {
+          var s = String(reader.result || '');
+          resolve(s.indexOf(',') > -1 ? s.split(',')[1] : s);
+        };
+        reader.onerror = function() { reject(new Error('Falha ao ler áudio')); };
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function saveBlobToLocalStudioDb(blobId, blob, fileName) {
+      return new Promise(function(resolve, reject) {
+        var req = indexedDB.open(LOCAL_STUDIO_BLOB_DB, 1);
+        req.onupgradeneeded = function() {
+          var db = req.result;
+          if (!db.objectStoreNames.contains('audio_blobs')) {
+            db.createObjectStore('audio_blobs', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = function() {
+          var db = req.result;
+          blob.arrayBuffer().then(function(buf) {
+            var tx = db.transaction('audio_blobs', 'readwrite');
+            tx.objectStore('audio_blobs').put({
+              id: blobId,
+              buffer: buf,
+              mimeType: blob.type || 'audio/webm',
+              fileName: fileName
+            });
+            tx.oncomplete = function() { resolve(); };
+            tx.onerror = function() { reject(tx.error); };
+          }).catch(reject);
+        };
+        req.onerror = function() { reject(req.error); };
+      });
+    }
+
+    function sendTake(id) {
+      onConnectionFieldChange();
+      var take = state.takes.find(function(t) { return t.id === id; });
+      if (!take) return Promise.resolve(false);
+      if (!state.authCode) {
+        showNotice('Informe o código validador antes de transmitir.', true);
+        return Promise.resolve(false);
+      }
+
+      take.sending = true;
+      take.errorMsg = '';
+      renderTakes();
+
+      var cleanTitle = (take.title || '').trim() || ('Locução ' + (take.scheduledTime || defaultScheduleTime()));
+      var cleanTime = (take.scheduledTime || defaultScheduleTime()).trim();
+
+      if (state.apiUrl) {
+        return blobToBase64(take.blob).then(function(b64) {
+          return fetch(state.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'enviarAudioFalsoAoVivo',
+              code: state.authCode,
+              payload: {
+                id: take.id,
+                title: cleanTitle,
+                scheduledTime: cleanTime,
+                durationSec: take.durationSec,
+                mimeType: take.mimeType || 'audio/webm',
+                base64Data: b64,
+                createdAt: take.createdAt
+              }
+            })
+          });
+        }).then(function(r) { return r.json(); })
+          .then(function(res) {
+            take.sending = false;
+            if (res && res.ok) {
+              take.sent = true;
+              take.driveFileId = (res.item && res.item.driveFileId) || '';
+              saveTakeToDb(take);
+              renderTakes();
+              showNotice('"' + cleanTitle + '" transmitido para o Apps Script!');
+              return true;
+            }
+            take.errorMsg = (res && res.error) || 'Falha na autenticação ou gravação no Drive.';
+            renderTakes();
+            showNotice(take.errorMsg, true);
+            return false;
+          }).catch(function() {
+            take.sending = false;
+            take.errorMsg = 'Erro de rede ao enviar para o Apps Script.';
+            renderTakes();
+            showNotice(take.errorMsg, true);
+            return false;
+          });
+      }
+
+      /* Local AI Studio same-origin bridge (when no external Apps Script URL is provided) */
+      if (hasLocalStudioBridge()) {
+        if (!validateLocalAuthCode(state.authCode)) {
+          take.sending = false;
+          take.errorMsg = 'Código validador não confere com o estúdio local.';
+          renderTakes();
+          showNotice(take.errorMsg, true);
+          return Promise.resolve(false);
+        }
+
+        var blobId = 'blob-falso-' + take.id;
+        return saveBlobToLocalStudioDb(blobId, take.blob, cleanTitle + '.webm').then(function() {
+          var item = {
+            id: take.id,
+            title: cleanTitle,
+            scheduledTime: cleanTime,
+            durationSec: take.durationSec,
+            mimeType: take.mimeType || 'audio/webm',
+            createdAt: take.createdAt,
+            storedBlobId: blobId,
+            source: 'local'
+          };
+          var existing = [];
+          try {
+            existing = JSON.parse(localStorage.getItem(LOCAL_STUDIO_INBOX_KEY) || '[]');
+          } catch (e) { existing = []; }
+          var nextList = [item].concat(existing.filter(function(x) { return x.id !== item.id; }));
+          localStorage.setItem(LOCAL_STUDIO_INBOX_KEY, JSON.stringify(nextList));
+          if (typeof BroadcastChannel !== 'undefined') {
+            var ch = new BroadcastChannel('jkbox_falso_ao_vivo_v1');
+            ch.postMessage({ type: 'falso-audio-added', item: item });
+            ch.close();
+          }
+          take.sending = false;
+          take.sent = true;
+          saveTakeToDb(take);
+          renderTakes();
+          showNotice('"' + cleanTitle + '" transmitido para o estúdio aberto!');
+          return true;
+        }).catch(function() {
+          take.sending = false;
+          take.errorMsg = 'Falha ao salvar áudio no estúdio local.';
+          renderTakes();
+          return false;
+        });
+      }
+
+      take.sending = false;
+      take.errorMsg = 'Informe a URL do Web App Apps Script antes de transmitir.';
+      renderTakes();
+      showNotice(take.errorMsg, true);
+      return Promise.resolve(false);
+    }
+
+    function sendAllPending() {
+      var pending = state.takes.filter(function(t) { return !t.sent && !t.sending; });
+      if (pending.length === 0) return;
+      var chain = Promise.resolve();
+      pending.forEach(function(t) {
+        chain = chain.then(function() { return sendTake(t.id); });
+      });
+    }
+
+    function renderTakes() {
+      var listEl = document.getElementById('takesList');
+      document.getElementById('takesCount').textContent = String(state.takes.length);
+      var hasPending = state.takes.some(function(t) { return !t.sent && !t.sending; });
+      document.getElementById('sendAllBtn').disabled = !hasPending;
+
+      listEl.innerHTML = '';
+      if (state.takes.length === 0) {
+        listEl.innerHTML =
+          '<div class="empty-box">' +
+            '<p style="margin:0 0 6px; font-weight:600; color:#cbd5e1;">Nenhum áudio gravado ainda</p>' +
+            '<p style="margin:0;">Abra o microfone e clique em <strong>Gravar Áudio</strong> para criar locuções que poderão ser ouvidas, nomeadas, agendadas e transmitidas ao roteiro.</p>' +
+          '</div>';
+        return;
+      }
+
+      state.takes.forEach(function(take) {
+        var card = document.createElement('div');
+        card.className = 'take-card' + (take.sent ? ' sent' : '');
+
+        var grid = document.createElement('div');
+        grid.className = 'take-grid';
+
+        var titleWrap = document.createElement('div');
+        var titleLbl = document.createElement('label');
+        titleLbl.className = 'field-label';
+        titleLbl.textContent = 'Nome da Gravação';
+        titleLbl.setAttribute('for', 'take-title-' + take.id);
+        var titleInput = document.createElement('input');
+        titleInput.id = 'take-title-' + take.id;
+        titleInput.type = 'text';
+        titleInput.className = 'input';
+        titleInput.value = take.title;
+        titleInput.placeholder = 'Ex: Abertura Bloco 10h';
+        titleInput.oninput = function() { updateTakeField(take.id, 'title', this.value); };
+        titleWrap.appendChild(titleLbl);
+        titleWrap.appendChild(titleInput);
+
+        var timeWrap = document.createElement('div');
+        var timeLbl = document.createElement('label');
+        timeLbl.className = 'field-label';
+        timeLbl.textContent = 'Horário Alvo';
+        timeLbl.setAttribute('for', 'take-time-' + take.id);
+        var timeInput = document.createElement('input');
+        timeInput.id = 'take-time-' + take.id;
+        timeInput.type = 'time';
+        timeInput.className = 'input font-mono';
+        timeInput.value = take.scheduledTime;
+        timeInput.onchange = function() { updateTakeField(take.id, 'scheduledTime', this.value); };
+        timeWrap.appendChild(timeLbl);
+        timeWrap.appendChild(timeInput);
+
+        grid.appendChild(titleWrap);
+        grid.appendChild(timeWrap);
+        card.appendChild(grid);
+
+        var actions = document.createElement('div');
+        actions.className = 'take-actions';
+
+        var meta = document.createElement('div');
+        meta.className = 'meta-line';
+        meta.innerHTML =
+          '<span class="font-mono" style="color:#e2e8f0;">' + fmtDur(take.durationSec) + '</span>' +
+          '<span aria-hidden="true">·</span>' +
+          '<span class="' + (take.sent ? 'status-ok' : (take.errorMsg ? 'status-err' : '')) + '">' +
+            esc(take.sending ? 'Transmitindo...' : (take.sent ? 'Transmitido para a Rádio' : (take.errorMsg || 'Pronto para envio'))) +
+          '</span>';
+
+        var btns = document.createElement('div');
+        btns.style.cssText = 'display:flex; align-items:center; gap:8px; flex-wrap:wrap;';
+
+        var playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'btn btn-dark btn-sm';
+        var isPlayingThis = state.playingTakeId === take.id;
+        playBtn.innerHTML = isPlayingThis
+          ? '<svg class="svg-ic" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg><span>Parar</span>'
+          : '<svg class="svg-ic" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Ouvir</span>';
+        playBtn.onclick = function() { togglePlayTake(take.id); };
+
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-dark btn-sm';
+        delBtn.style.color = '#fca5a5';
+        delBtn.innerHTML = '<svg class="svg-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg><span>Excluir</span>';
+        delBtn.onclick = function() { deleteTake(take.id); };
+
+        var sendBtn = document.createElement('button');
+        sendBtn.type = 'button';
+        sendBtn.className = 'btn ' + (take.sent ? 'btn-emerald' : 'btn-primary') + ' btn-sm';
+        sendBtn.disabled = take.sending;
+        sendBtn.innerHTML = '<svg class="svg-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span>' + (take.sending ? 'Enviando...' : (take.sent ? 'Reenviar' : 'Transmitir')) + '</span>';
+        sendBtn.onclick = function() { sendTake(take.id); };
+
+        btns.appendChild(playBtn);
+        btns.appendChild(delBtn);
+        btns.appendChild(sendBtn);
+        actions.appendChild(meta);
+        actions.appendChild(btns);
+        card.appendChild(actions);
+
+        listEl.appendChild(card);
+      });
+    }
+
+    readUrlParams();
+    loadAllTakesFromDb().then(function(rows) {
+      state.takes = rows;
+      renderTakes();
+    });
+    if (state.authCode && (state.apiUrl || hasLocalStudioBridge())) {
+      validateConnection(false);
+    }
+
+    setInterval(function() {
+      document.getElementById('clockLabel').textContent = new Date().toLocaleTimeString('pt-BR');
+    }, 1000);
+    document.getElementById('clockLabel').textContent = new Date().toLocaleTimeString('pt-BR');
+  </script>
+</body>
+</html>
