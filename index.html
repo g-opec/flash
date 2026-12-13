@@ -491,11 +491,28 @@
       }
     }
 
+    function isAppsScriptWebAppUrl(url) {
+      return /script\.google\.com/i.test(String(url || ''));
+    }
+
+    function isDevDeploymentUrl(url) {
+      return /\/dev(\?|#|$)/i.test(String(url || ''));
+    }
+
+    function buildGasDeploymentHelp(apiUrl) {
+      if (isDevDeploymentUrl(apiUrl)) {
+        return 'A URL termina em /dev (teste privado). Publique em Implantar > Gerenciar implantações e use a URL /exec.';
+      }
+      return 'O Apps Script bloqueou o acesso externo. Em Implantar > Gerenciar implantações, defina "Quem pode acessar: Qualquer pessoa" e publique uma "Nova versão" após atualizar o Codigo.gs.';
+    }
+
     function refreshConnectionHint() {
       var apiHint = document.getElementById('apiHintText');
       var summary = document.getElementById('connSummaryText');
       if (state.apiUrl) {
-        apiHint.textContent = 'Destino remoto configurado: os áudios serão enviados via POST autenticado para o Web App do Apps Script.';
+        apiHint.textContent = isDevDeploymentUrl(state.apiUrl)
+          ? 'Atenção: URLs /dev exigem login Google. Use a URL de produção terminada em /exec.'
+          : 'Destino remoto configurado: os áudios serão enviados de forma autenticada para o Web App do Apps Script.';
       } else if (hasLocalStudioBridge()) {
         apiHint.textContent = 'Sem URL do Apps Script: enviará direto para o estúdio local aberto neste navegador (validando o mesmo código).';
       } else {
@@ -507,6 +524,11 @@
         summary.className = 'status-err';
         document.getElementById('authStateLabel').textContent = 'Sem código';
         document.getElementById('authStateLabel').style.color = '#fca5a5';
+      } else if (state.apiUrl && isDevDeploymentUrl(state.apiUrl)) {
+        summary.textContent = 'Use a URL /exec (não /dev)';
+        summary.className = 'status-warn';
+        document.getElementById('authStateLabel').textContent = 'URL /dev';
+        document.getElementById('authStateLabel').style.color = '#fcd34d';
       } else if (state.apiUrl) {
         summary.textContent = 'Apps Script + Código prontos';
         summary.className = 'status-ok';
@@ -542,6 +564,66 @@
       }
     }
 
+    function gasJsonpGet(apiUrl, params, timeoutMs) {
+      return new Promise(function(resolve, reject) {
+        var cbName = '__jkbox_cb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        var url = new URL(apiUrl);
+        Object.keys(params || {}).forEach(function(k) {
+          if (params[k] !== undefined && params[k] !== null) {
+            url.searchParams.set(k, String(params[k]));
+          }
+        });
+        url.searchParams.set('callback', cbName);
+        url.searchParams.set('_t', String(Date.now()));
+
+        var scriptEl = document.createElement('script');
+        scriptEl.async = true;
+        var settled = false;
+        var timer = setTimeout(function() {
+          cleanup();
+          reject(new Error('TIMEOUT'));
+        }, timeoutMs || 15000);
+
+        function cleanup() {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+        }
+
+        window[cbName] = function(data) {
+          cleanup();
+          resolve(data);
+        };
+
+        scriptEl.onerror = function() {
+          cleanup();
+          reject(new Error('SCRIPT_LOAD_ERROR'));
+        };
+
+        scriptEl.src = url.toString();
+        (document.head || document.documentElement).appendChild(scriptEl);
+      });
+    }
+
+    function gasGetJson(apiUrl, params) {
+      if (isAppsScriptWebAppUrl(apiUrl)) {
+        return gasJsonpGet(apiUrl, params, 15000);
+      }
+      var url = new URL(apiUrl);
+      Object.keys(params || {}).forEach(function(k) {
+        if (params[k] !== undefined && params[k] !== null) {
+          url.searchParams.set(k, String(params[k]));
+        }
+      });
+      return fetch(url.toString(), { method: 'GET', credentials: 'omit' })
+        .then(function(r) { return r.json(); })
+        .catch(function() {
+          return gasJsonpGet(apiUrl, params, 15000);
+        });
+    }
+
     function validateConnection(showToast) {
       onConnectionFieldChange();
       if (!state.authCode) {
@@ -550,11 +632,16 @@
       }
 
       if (state.apiUrl) {
-        var url = new URL(state.apiUrl);
-        url.searchParams.set('action', 'validarFalsoAoVivo');
-        url.searchParams.set('code', state.authCode);
-        return fetch(url.toString(), { method: 'GET' })
-          .then(function(r) { return r.json(); })
+        if (isDevDeploymentUrl(state.apiUrl)) {
+          document.getElementById('authStateLabel').textContent = 'URL /dev';
+          document.getElementById('authStateLabel').style.color = '#fcd34d';
+          document.getElementById('connSummaryText').textContent = 'Use a URL /exec';
+          document.getElementById('connSummaryText').className = 'status-err';
+          if (showToast) showNotice(buildGasDeploymentHelp(state.apiUrl), true);
+          return Promise.resolve(false);
+        }
+
+        return gasGetJson(state.apiUrl, { action: 'validarFalsoAoVivo', code: state.authCode })
           .then(function(res) {
             if (res && res.ok) {
               if (res.station) {
@@ -577,7 +664,11 @@
             return false;
           })
           .catch(function() {
-            if (showToast) showNotice('Não foi possível contatar o Web App Apps Script.', true);
+            document.getElementById('authStateLabel').textContent = 'Bloqueado';
+            document.getElementById('authStateLabel').style.color = '#fca5a5';
+            document.getElementById('connSummaryText').textContent = 'Falha na implantação /exec';
+            document.getElementById('connSummaryText').className = 'status-err';
+            if (showToast) showNotice(buildGasDeploymentHelp(state.apiUrl), true);
             return false;
           });
       }
@@ -978,47 +1069,103 @@
       var cleanTitle = (take.title || '').trim() || ('Locução ' + (take.scheduledTime || defaultScheduleTime()));
       var cleanTime = (take.scheduledTime || defaultScheduleTime()).trim();
 
+      function verifyDriveUpload(takeId, attemptsLeft) {
+        return gasGetJson(state.apiUrl, {
+          action: 'verificarEnvioFalsoAoVivo',
+          code: state.authCode,
+          id: takeId
+        }).then(function(vRes) {
+          if (vRes && vRes.ok && vRes.found) {
+            return { ok: true, item: vRes.item };
+          }
+          if (vRes && !vRes.ok && vRes.error && vRes.error.indexOf('Ação desconhecida') === -1) {
+            return { ok: false, error: vRes.error };
+          }
+          return gasGetJson(state.apiUrl, {
+            action: 'listarFalsoAoVivo',
+            code: state.authCode
+          }).then(function(lRes) {
+            if (lRes && !lRes.ok) {
+              return { ok: false, error: lRes.error || 'Código validador inválido.' };
+            }
+            var found = lRes && Array.isArray(lRes.items)
+              ? lRes.items.find(function(it) { return it && it.id === takeId; })
+              : null;
+            if (found) return { ok: true, item: found };
+            if (attemptsLeft > 0) {
+              return new Promise(function(r) { setTimeout(r, 1100); }).then(function() {
+                return verifyDriveUpload(takeId, attemptsLeft - 1);
+              });
+            }
+            return { ok: false, error: 'Áudio enviado, mas não confirmado no Drive. Confira a versão publicada (/exec).' };
+          });
+        });
+      }
+
       if (state.apiUrl) {
+        if (isDevDeploymentUrl(state.apiUrl)) {
+          take.sending = false;
+          take.errorMsg = buildGasDeploymentHelp(state.apiUrl);
+          renderTakes();
+          showNotice(take.errorMsg, true);
+          return Promise.resolve(false);
+        }
+
         return blobToBase64(take.blob).then(function(b64) {
+          var bodyStr = JSON.stringify({
+            action: 'enviarAudioFalsoAoVivo',
+            code: state.authCode,
+            payload: {
+              id: take.id,
+              title: cleanTitle,
+              scheduledTime: cleanTime,
+              durationSec: take.durationSec,
+              mimeType: take.mimeType || 'audio/webm',
+              base64Data: b64,
+              createdAt: take.createdAt
+            }
+          });
+
+          if (isAppsScriptWebAppUrl(state.apiUrl)) {
+            return fetch(state.apiUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              credentials: 'omit',
+              redirect: 'follow',
+              body: bodyStr
+            }).then(function() {
+              return verifyDriveUpload(take.id, 1);
+            });
+          }
+
           return fetch(state.apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'enviarAudioFalsoAoVivo',
-              code: state.authCode,
-              payload: {
-                id: take.id,
-                title: cleanTitle,
-                scheduledTime: cleanTime,
-                durationSec: take.durationSec,
-                mimeType: take.mimeType || 'audio/webm',
-                base64Data: b64,
-                createdAt: take.createdAt
-              }
-            })
-          });
-        }).then(function(r) { return r.json(); })
-          .then(function(res) {
-            take.sending = false;
-            if (res && res.ok) {
-              take.sent = true;
-              take.driveFileId = (res.item && res.item.driveFileId) || '';
-              saveTakeToDb(take);
-              renderTakes();
-              showNotice('"' + cleanTitle + '" transmitido para o Apps Script!');
-              return true;
-            }
-            take.errorMsg = (res && res.error) || 'Falha na autenticação ou gravação no Drive.';
+            body: bodyStr
+          }).then(function(r) { return r.json(); });
+        }).then(function(res) {
+          take.sending = false;
+          if (res && res.ok) {
+            take.sent = true;
+            take.driveFileId = (res.item && res.item.driveFileId) || '';
+            saveTakeToDb(take);
             renderTakes();
-            showNotice(take.errorMsg, true);
-            return false;
-          }).catch(function() {
-            take.sending = false;
-            take.errorMsg = 'Erro de rede ao enviar para o Apps Script.';
-            renderTakes();
-            showNotice(take.errorMsg, true);
-            return false;
-          });
+            showNotice('"' + cleanTitle + '" transmitido para o Apps Script!');
+            return true;
+          }
+          take.errorMsg = (res && res.error) || 'Falha na autenticação ou gravação no Drive.';
+          renderTakes();
+          showNotice(take.errorMsg, true);
+          return false;
+        }).catch(function() {
+          take.sending = false;
+          take.errorMsg = isAppsScriptWebAppUrl(state.apiUrl)
+            ? buildGasDeploymentHelp(state.apiUrl)
+            : 'Erro de rede ao enviar para o Apps Script.';
+          renderTakes();
+          showNotice(take.errorMsg, true);
+          return false;
+        });
       }
 
       /* Local AI Studio same-origin bridge (when no external Apps Script URL is provided) */
