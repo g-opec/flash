@@ -202,6 +202,17 @@
     .status-ok { color: #86efac; }
     .status-warn { color: #fcd34d; }
     .status-err { color: #fca5a5; }
+    .break-chips {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px;
+    }
+    .break-chip {
+      border: 1px solid rgba(245, 158, 11, 0.35); background: rgba(120, 53, 15, 0.25);
+      color: #fde68a; border-radius: 6px; padding: 3px 8px; font-size: 11px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .break-chip:hover { background: rgba(217, 119, 6, 0.35); border-color: rgba(251, 191, 36, 0.65); }
+    .break-chip.active { background: var(--amber); border-color: var(--amber); color: #fff; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -312,6 +323,7 @@
         <div class="panel-head">
           <div>
             <h2>Áudios Gravados (<span id="takesCount">0</span>)</h2>
+            <div id="breaksStrip" class="break-chips" style="display:none; margin-top:6px;"></div>
           </div>
           <button type="button" id="sendAllBtn" class="btn btn-primary btn-sm" onclick="sendAllPending()" disabled>
             Transmitir Pendentes
@@ -334,6 +346,8 @@
       authCode: '',
       apiUrl: '',
       stationName: 'JKbox Studio',
+      vehicle: '',
+      breakSlots: [],
       micActive: false,
       micGainVal: 1.0,
       selectedMicDeviceId: '',
@@ -464,22 +478,44 @@
       }).catch(function() { return []; });
     }
 
+    function renderBreaksStrip() {
+      var strip = document.getElementById('breaksStrip');
+      if (!strip) return;
+      if (!state.breakSlots || state.breakSlots.length === 0) {
+        strip.style.display = 'none';
+        strip.innerHTML = '';
+        return;
+      }
+      strip.style.display = 'flex';
+      strip.innerHTML = '<span style="font-size:11px;color:var(--muted);">Breaks do dia:</span>' +
+        state.breakSlots.map(function(slot) {
+          return '<span class="break-chip" style="cursor:default;">' + esc(slot) + '</span>';
+        }).join('');
+    }
+
     function readUrlParams() {
       var params = new URLSearchParams(window.location.search);
       var code = params.get('code') || params.get('token') || params.get('validador') || '';
       var api = params.get('api') || '';
       var station = params.get('station') || '';
+      var vehicle = params.get('vehicle') || '';
+      var breaksRaw = params.get('breaks') || '';
 
       if (code) state.authCode = code.trim();
       if (api) state.apiUrl = sanitizeHttpUrl(api);
       if (station) state.stationName = station.trim();
+      if (vehicle) state.vehicle = vehicle.trim();
+      if (breaksRaw) {
+        state.breakSlots = breaksRaw.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return /^\d{2}:\d{2}$/.test(s); });
+      }
 
       document.getElementById('authCodeInput').value = state.authCode;
       document.getElementById('apiUrlInput').value = state.apiUrl;
       if (state.stationName) {
         document.getElementById('stationSubtitle').textContent =
-          'Emissora: ' + state.stationName + ' · Grave sua participação e envie com o código validador.';
+          'Emissora: ' + state.stationName + (state.vehicle ? ' · Veículo: ' + state.vehicle : '') + ' · Grave sua participação e envie com o código validador.';
       }
+      renderBreaksStrip();
       refreshConnectionHint();
     }
 
@@ -647,12 +683,20 @@
               if (res.station) {
                 state.stationName = res.station;
                 document.getElementById('stationSubtitle').textContent =
-                  'Emissora: ' + res.station + ' · Conexão validada e pronta para envio.';
+                  'Emissora: ' + res.station + (state.vehicle ? ' · Veículo: ' + state.vehicle : '') + ' · Conexão validada e pronta para envio.';
               }
               document.getElementById('authStateLabel').textContent = 'Validado';
               document.getElementById('authStateLabel').style.color = '#86efac';
               document.getElementById('connSummaryText').textContent = 'Conectado e autenticado';
               document.getElementById('connSummaryText').className = 'status-ok';
+              gasGetJson(state.apiUrl, { action: 'listarBreaksDia', code: state.authCode })
+                .then(function(bRes) {
+                  if (bRes && bRes.ok && Array.isArray(bRes.breaks) && bRes.breaks.length > 0) {
+                    state.breakSlots = bRes.breaks;
+                    renderBreaksStrip();
+                    renderTakes();
+                  }
+                }).catch(function() {});
               if (showToast) showNotice('Código validador aceito pelo Apps Script.');
               return true;
             }
@@ -1286,6 +1330,27 @@
         grid.appendChild(titleWrap);
         grid.appendChild(timeWrap);
         card.appendChild(grid);
+
+        if (state.breakSlots && state.breakSlots.length > 0) {
+          var chipsRow = document.createElement('div');
+          chipsRow.className = 'break-chips';
+          var chipsLbl = document.createElement('span');
+          chipsLbl.style.cssText = 'font-size:11px; color:var(--muted);';
+          chipsLbl.textContent = 'Break:';
+          chipsRow.appendChild(chipsLbl);
+          state.breakSlots.forEach(function(slot) {
+            var ch = document.createElement('button');
+            ch.type = 'button';
+            ch.className = 'break-chip' + (take.scheduledTime === slot ? ' active' : '');
+            ch.textContent = slot;
+            ch.onclick = function() {
+              updateTakeField(take.id, 'scheduledTime', slot);
+              renderTakes();
+            };
+            chipsRow.appendChild(ch);
+          });
+          card.appendChild(chipsRow);
+        }
 
         var actions = document.createElement('div');
         actions.className = 'take-actions';
